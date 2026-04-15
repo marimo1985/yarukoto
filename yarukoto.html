@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="やることリスト">
+<title>やることリスト</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Hiragino Maru Gothic Pro','BIZ UDPGothic',sans-serif;background:linear-gradient(to bottom,#fdf2f8,#f5f3ff,#fdf2f8);min-height:100vh;}
+button{cursor:pointer;border:none;background:none;font-family:inherit;}
+input{font-family:inherit;}
+@keyframes popIn{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fall{from{transform:translateY(-10px);opacity:1}to{transform:translateY(110vh);opacity:0}}
+.tap:active{transform:scale(.91);transition:transform .12s;}
+#header{padding:12px 16px 8px;box-shadow:0 2px 8px rgba(0,0,0,.12);color:white;}
+#header h1{font-size:17px;font-weight:bold;}
+.header-row{display:flex;align-items:center;justify-content:space-between;}
+.week-nav{display:flex;align-items:center;gap:6px;}
+.week-btn{background:rgba(255,255,255,.22);border-radius:8px;padding:4px 10px;color:white;font-size:14px;font-weight:bold;}
+.week-today{background:rgba(255,255,255,.22);border-radius:8px;padding:4px 8px;color:white;font-size:11px;}
+.week-label{font-size:11px;opacity:.8;margin-top:2px;}
+#summary-cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:12px 12px 0;}
+.card{border-radius:16px;padding:10px 6px;text-align:center;border:3px solid transparent;transition:all .15s;}
+.card.active{transform:scale(1.04);}
+.card-emoji{font-size:20px;margin-bottom:2px;}
+.card-name{font-size:13px;font-weight:bold;}
+.card-week{font-size:18px;font-weight:bold;}
+.card-week span{font-size:11px;font-weight:normal;}
+.card-total{font-size:11px;}
+#total-bar{margin:8px 12px 0;background:white;border-radius:16px;padding:10px 14px;box-shadow:0 1px 4px rgba(0,0,0,.08);display:flex;align-items:center;gap:12px;}
+.total-emoji{font-size:26px;}
+.total-label{font-size:11px;color:#9ca3af;}
+.total-amount{font-size:24px;font-weight:bold;}
+.total-amount span{font-size:13px;font-weight:normal;color:#9ca3af;}
+.total-person{font-size:13px;font-weight:bold;margin-left:auto;}
+#grid-wrap{margin:8px 12px 0;background:white;border-radius:16px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow-x:auto;}
+table{width:100%;border-collapse:collapse;min-width:500px;}
+.th-name{width:82px;padding:6px 4px;text-align:center;}
+.th-day{padding:4px 2px;text-align:center;min-width:46px;}
+.day-label{font-size:12px;font-weight:bold;}
+.date-label{font-size:10px;border-radius:99px;padding:0 4px;display:inline-block;}
+.td-task{padding:2px 4px;border-right:1px solid;position:relative;vertical-align:middle;}
+.td-check{padding:4px 2px;text-align:center;border-left:1px solid;vertical-align:middle;}
+.task-row-inner{display:flex;align-items:center;gap:2px;}
+.task-btn{flex:1;font-size:11px;font-weight:bold;color:#4b5563;text-align:center;padding:8px 2px;word-break:break-all;line-height:1.3;}
+.task-input{flex:1;font-size:11px;font-weight:bold;text-align:center;border-radius:4px;padding:4px 2px;outline:none;}
+.delete-btn{color:#d1d5db;font-size:13px;flex-shrink:0;padding:0 2px;line-height:1;}
+.row-badge{position:absolute;top:2px;right:14px;font-size:9px;border-radius:99px;padding:0 4px;line-height:14px;font-weight:bold;color:white;}
+.check-btn{width:34px;height:34px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:bold;color:white;transition:all .15s;background:#f3f4f6;}
+.check-btn.on{transform:scale(1.1);}
+.td-sum-label{padding:6px 8px;font-weight:bold;font-size:13px;border-top:2px solid;}
+.td-sum-val{text-align:center;font-weight:bold;font-size:12px;border-top:2px solid;border-left:1px solid;}
+#add-btn{margin:8px 12px 0;width:calc(100% - 24px);background:white;border-radius:16px;padding:10px;font-size:13px;font-weight:bold;box-shadow:0 1px 4px rgba(0,0,0,.08);border:2px dashed;display:block;}
+#footer{margin:10px 12px 16px;background:white;border-radius:16px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.08);}
+.footer-title{font-size:11px;font-weight:bold;color:#9ca3af;margin-bottom:8px;}
+.footer-row{display:flex;justify-content:space-around;}
+.footer-person{text-align:center;}
+#reset-wrap{margin:0 12px 24px;text-align:right;}
+#reset-wrap details summary{font-size:11px;color:#d1d5db;cursor:pointer;user-select:none;}
+.reset-btns{margin-top:8px;text-align:center;}
+.reset-btn{font-size:11px;background:#fff5f5;color:#f87171;border:1px solid #fecaca;border-radius:8px;padding:4px 10px;margin:0 4px;}
+#celebrate{position:fixed;inset:0;z-index:50;pointer-events:none;display:none;align-items:center;justify-content:center;}
+#celebrate.show{display:flex;pointer-events:auto;}
+.celebrate-box{animation:popIn .4s ease-out;box-shadow:0 0 40px #fbbf24;background:white;border:4px solid #fbbf24;border-radius:24px;padding:28px 32px;text-align:center;}
+.celebrate-emoji{font-size:48px;margin-bottom:4px;}
+.celebrate-msg{font-size:18px;font-weight:bold;color:#d97706;}
+.celebrate-sub{font-size:13px;color:#9ca3af;margin-top:4px;}
+.confetti-item{position:absolute;top:-5%;font-size:22px;}
+.name-input{width:100%;text-align:center;font-size:13px;font-weight:bold;background:transparent;border:none;outline:none;}
+</style>
+</head>
+<body>
+<div id="header"></div>
+<div id="summary-cards"></div>
+<div id="total-bar"></div>
+<div id="grid-wrap"><table id="grid"></table></div>
+<button id="add-btn" class="tap" data-action="addTask">＋ 項目をついかする</button>
+<div id="footer"></div>
+<div id="reset-wrap">
+  <details>
+    <summary>&#x2699;&#xFE0F; データのリセット</summary>
+    <div class="reset-btns">
+      <button class="reset-btn tap" data-action="resetChecks">チェックだけリセット</button>
+      <button class="reset-btn tap" data-action="resetAll">全部リセット</button>
+    </div>
+  </details>
+</div>
+<div id="celebrate">
+  <div class="celebrate-box">
+    <div class="celebrate-emoji">&#x1F389;</div>
+    <div class="celebrate-msg" id="cel-msg"></div>
+    <div class="celebrate-sub">すごい！よくがんばったね&#x2728;</div>
+  </div>
+</div>
+<script>
+var DAYS_JA=["日","月","火","水","木","金","土"];
+var DAY_COLS=["#ef4444","#6b7280","#6b7280","#6b7280","#6b7280","#6b7280","#3b82f6"];
+var CONFETTI=["&#x1F338;","&#x2B50;","&#x1F4B0;","&#x2728;","&#x1F380;","&#x1F4AB;"];
+var THEMES=[
+  {main:"#f472b6",light:"#fce7f3",mid:"#fda4af",g1:"#f472b6",g2:"#e879f9",emoji:"&#x1F338;"},
+  {main:"#60a5fa",light:"#eff6ff",mid:"#93c5fd",g1:"#60a5fa",g2:"#38bdf8",emoji:"&#x1F324;&#xFE0F;"},
+  {main:"#34d399",light:"#f0fdf4",mid:"#6ee7b7",g1:"#34d399",g2:"#2dd4bf",emoji:"&#x1F33F;"}
+];
+var DEFAULT_TASKS=["当番","ピアノ","数学","英語","国語or漢字","社会or理科","その他勉強","おてつだい","運動","あによべきらパタ"];
+
+function loadPeople(){try{var v=localStorage.getItem('yrkt_people');return v?JSON.parse(v):null;}catch(e){return null;}}
+function loadChecks(){try{var v=localStorage.getItem('yrkt_checks');return v?JSON.parse(v):{};}catch(e){return {};}}
+
+var people=loadPeople()||[
+  {id:"chika",name:"千花",tasks:DEFAULT_TASKS.slice()},
+  {id:"haruka",name:"晴歩",tasks:DEFAULT_TASKS.slice()},
+  {id:"yuiha",name:"結葉",tasks:DEFAULT_TASKS.slice()}
+];
+var allChecks=loadChecks();
+var currentIdx=0;
+var weekOffset=0;
+
+function save(){
+  try{localStorage.setItem('yrkt_people',JSON.stringify(people));}catch(e){}
+  try{localStorage.setItem('yrkt_checks',JSON.stringify(allChecks));}catch(e){}
+}
+function getWeekStart(offset){
+  var d=new Date();
+  d.setDate(d.getDate()-d.getDay()+offset*7);
+  d.setHours(0,0,0,0);
+  return d;
+}
+function getWeekDates(ws){
+  var arr=[];
+  for(var i=0;i<7;i++){var d=new Date(ws.getTime());d.setDate(d.getDate()+i);arr.push(d);}
+  return arr;
+}
+function fmt(d){return (d.getMonth()+1)+"/"+d.getDate();}
+function wkKey(ws){return ws.getFullYear()+"-"+(ws.getMonth()+1)+"-"+ws.getDate();}
+function isToday(d){var t=new Date();return d.getDate()===t.getDate()&&d.getMonth()===t.getMonth()&&d.getFullYear()===t.getFullYear();}
+function weekTotal(pid,wk){
+  var ck=allChecks[pid]&&allChecks[pid][wk]?allChecks[pid][wk]:{};
+  var cnt=0; for(var k in ck){if(ck[k])cnt++;} return cnt*10;
+}
+function grandTotal(pid){
+  if(!allChecks[pid])return 0;
+  var cnt=0;
+  for(var wkk in allChecks[pid]){var w=allChecks[pid][wkk];for(var k in w){if(w[k])cnt++;}}
+  return cnt*10;
+}
+function showCelebrate(name,amount){
+  var el=document.getElementById('celebrate');
+  document.getElementById('cel-msg').textContent=name+"ちゃん "+amount+"円！";
+  var items=el.querySelectorAll('.confetti-item');
+  for(var j=0;j<items.length;j++){items[j].parentNode.removeChild(items[j]);}
+  for(var i=0;i<8;i++){
+    var span=document.createElement('span');
+    span.className='confetti-item';
+    span.innerHTML=CONFETTI[i%6];
+    span.style.cssText='left:'+(8+i*12)+'%;animation:fall '+(1.4+Math.random())+'s ease-in '+(Math.random()*.5)+'s forwards;';
+    el.appendChild(span);
+  }
+  el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show');},2800);
+}
+function toggleCheck(ti,di){
+  var p=people[currentIdx];
+  var ws=getWeekStart(weekOffset);
+  var wk=wkKey(ws);
+  var key=ti+"_"+di;
+  if(!allChecks[p.id])allChecks[p.id]={};
+  if(!allChecks[p.id][wk])allChecks[p.id][wk]={};
+  var wasOn=!!allChecks[p.id][wk][key];
+  allChecks[p.id][wk][key]=!wasOn;
+  var cnt2=0; for(var k2 in allChecks[p.id][wk]){if(allChecks[p.id][wk][k2])cnt2++;} var newTotal=cnt2*10;
+  save();
+  if(!wasOn&&newTotal>0&&newTotal%100===0)showCelebrate(p.name,newTotal);
+  render();
+}
+function addTask(){
+  people[currentIdx].tasks.push("あたらしい項目");
+  save();
+  render();
+  var newTi=people[currentIdx].tasks.length-1;
+  var inp=document.getElementById('task-inp-'+newTi);
+  var btn=document.getElementById('task-btn-'+newTi);
+  if(inp&&btn){btn.style.display='none';inp.style.display='';inp.focus();inp.select();}
+}
+function deleteTask(ti){
+  people[currentIdx].tasks.splice(ti,1);
+  var pid=people[currentIdx].id;
+  if(allChecks[pid]){
+    for(var wkk in allChecks[pid]){
+      var nc={};
+      for(var ekey in allChecks[pid][wkk]){
+        var parts=ekey.split("_");var t=parseInt(parts[0]);var d=parseInt(parts[1]);
+        if(t!==ti)nc[(t>ti?t-1:t)+"_"+d]=allChecks[pid][wkk][ekey];
+      }
+      allChecks[pid][wkk]=nc;
+    }
+  }
+  save();render();
+}
+function startEditTask(ti){
+  var btn=document.getElementById('task-btn-'+ti);
+  var inp=document.getElementById('task-inp-'+ti);
+  if(btn)btn.style.display='none';
+  if(inp){inp.style.display='';inp.focus();inp.select();}
+}
+function finishEditTask(ti){
+  var inp=document.getElementById('task-inp-'+ti);
+  if(inp&&inp.value.length>0)people[currentIdx].tasks[ti]=inp.value;
+  save();render();
+}
+function startEditName(){
+  var btn=document.getElementById('name-btn');
+  var inp=document.getElementById('name-inp');
+  if(btn)btn.style.display='none';
+  if(inp){inp.style.display='';inp.focus();inp.select();}
+}
+function finishEditName(){
+  var inp=document.getElementById('name-inp');
+  if(inp&&inp.value.length>0)people[currentIdx].name=inp.value;
+  save();render();
+}
+function resetChecks(){
+  if(confirm('すべてのチェックをリセットしますか？名前とタスクは残ります。')){allChecks={};save();render();}
+}
+function resetAll(){
+  if(confirm('すべてのデータをリセットして最初からやり直しますか？')){
+    people=[
+      {id:"chika",name:"千花",tasks:DEFAULT_TASKS.slice()},
+      {id:"haruka",name:"晴歩",tasks:DEFAULT_TASKS.slice()},
+      {id:"yuiha",name:"結葉",tasks:DEFAULT_TASKS.slice()}
+    ];
+    allChecks={};save();render();
+  }
+}
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function attachInputEvents(){
+  var taskInputs=document.querySelectorAll('.task-input');
+  for(var i=0;i<taskInputs.length;i++){
+    (function(inp){
+      var ti=parseInt(inp.getAttribute('data-ti'));
+      inp.addEventListener('blur',function(){finishEditTask(ti);});
+      inp.addEventListener('keydown',function(e){if(e.key==='Enter'||e.keyCode===13)inp.blur();});
+    })(taskInputs[i]);
+  }
+  var nameInp=document.getElementById('name-inp');
+  if(nameInp){
+    nameInp.addEventListener('blur',finishEditName);
+    nameInp.addEventListener('keydown',function(e){if(e.key==='Enter'||e.keyCode===13)nameInp.blur();});
+  }
+}
+
+function render(){
+  var p=people[currentIdx];
+  var th=THEMES[currentIdx];
+  var ws=getWeekStart(weekOffset);
+  var wk=wkKey(ws);
+  var weekDates=getWeekDates(ws);
+  var pChecks=allChecks[p.id]&&allChecks[p.id][wk]?allChecks[p.id][wk]:{};
+  var myWeekTotal=weekTotal(p.id,wk);
+
+  // Header
+  var hdr=document.getElementById('header');
+  hdr.style.background='linear-gradient(to right,'+th.g1+','+th.g2+')';
+  var hdrH='<div class="header-row">';
+  hdrH+='<h1>やることリスト</h1>';
+  hdrH+='<div class="week-nav">';
+  hdrH+='<button class="week-btn tap" data-action="prevWeek">&#x25C0;</button>';
+  hdrH+='<button class="week-today tap" data-action="thisWeek">今週</button>';
+  hdrH+='<button class="week-btn tap" data-action="nextWeek">&#x25B6;</button>';
+  hdrH+='</div></div>';
+  hdrH+='<div class="week-label">'+fmt(ws)+'〜'+fmt(weekDates[6])+'</div>';
+  hdr.innerHTML=hdrH;
+
+  // Cards
+  var cardsH='';
+  for(var ci=0;ci<people.length;ci++){
+    var per=people[ci];var t=THEMES[ci];
+    var wt=weekTotal(per.id,wk);var gt=grandTotal(per.id);
+    var active=ci===currentIdx;
+    cardsH+='<button class="card tap'+(active?' active':'')+'" data-action="selectPerson" data-idx="'+ci+'"';
+    cardsH+=' style="background:'+(active?t.main:'white')+';border-color:'+(active?t.main:t.light)+'">';
+    cardsH+='<div class="card-emoji">'+t.emoji+'</div>';
+    cardsH+='<div class="card-name" style="color:'+(active?'white':t.main)+'">'+esc(per.name)+'</div>';
+    cardsH+='<div class="card-week" style="color:'+(active?'white':t.main)+'">'+wt+'<span>円</span></div>';
+    cardsH+='<div class="card-total" style="color:'+(active?'rgba(255,255,255,.8)':'#9ca3af')+'">計'+gt+'円</div>';
+    cardsH+='</button>';
+  }
+  document.getElementById('summary-cards').innerHTML=cardsH;
+
+  // Total bar
+  var tbarH='<div class="total-emoji">&#x1F4B0;</div>';
+  tbarH+='<div style="flex:1">';
+  tbarH+='<div class="total-label">今週 '+esc(p.name)+'ちゃんのごほうび</div>';
+  tbarH+='<div class="total-amount" style="color:'+th.main+'">'+myWeekTotal+'<span>円</span></div>';
+  tbarH+='</div>';
+  tbarH+='<div class="total-person" style="color:'+th.main+'">'+th.emoji+' '+esc(p.name)+'</div>';
+  document.getElementById('total-bar').innerHTML=tbarH;
+
+  // Grid header row
+  var gridH='<tr>';
+  gridH+='<th class="th-name" style="background:'+th.light+';border-bottom:2px solid '+th.mid+'">';
+  gridH+='<button id="name-btn" data-action="editName" style="color:'+th.main+';font-size:13px;font-weight:bold;width:100%;padding:4px 0;">'+esc(p.name)+' <span style="opacity:.4;font-size:11px">&#x270F;&#xFE0F;</span></button>';
+  gridH+='<input id="name-inp" class="name-input" data-type="nameinp" value="'+esc(p.name)+'" style="display:none;color:'+th.main+';font-size:13px;">';
+  gridH+='</th>';
+  for(var di=0;di<7;di++){
+    var dd=weekDates[di];
+    var today=isToday(dd);
+    gridH+='<th class="th-day" style="background:'+(today?th.light:'#fafafa')+';border-bottom:2px solid '+th.mid+';border-left:1px solid '+th.light+'">';
+    gridH+='<div class="day-label" style="color:'+DAY_COLS[di]+'">'+DAYS_JA[di]+'</div>';
+    gridH+='<div class="date-label" style="background:'+(today?th.main:'transparent')+';color:'+(today?'white':'#9ca3af')+'">'+fmt(dd)+'</div>';
+    gridH+='</th>';
+  }
+  gridH+='</tr>';
+
+  // Task rows
+  for(var ti=0;ti<p.tasks.length;ti++){
+    var task=p.tasks[ti];
+    var rowCount=0;
+    for(var di2=0;di2<7;di2++){if(pChecks[ti+'_'+di2])rowCount++;}
+    var bg=ti%2===0?'white':th.light;
+    gridH+='<tr>';
+    gridH+='<td class="td-task" style="background:'+bg+';border-bottom:1px solid '+th.light+';border-color:'+th.mid+'">';
+    gridH+='<div class="task-row-inner">';
+    gridH+='<button id="task-btn-'+ti+'" class="task-btn" data-action="editTask" data-ti="'+ti+'">'+esc(task)+'</button>';
+    gridH+='<input id="task-inp-'+ti+'" class="task-input" data-ti="'+ti+'" value="'+esc(task)+'" style="display:none;border:1px solid '+th.main+';color:#374151;">';
+    gridH+='<button class="delete-btn tap" data-action="deleteTask" data-ti="'+ti+'">&#x00D7;</button>';
+    gridH+='</div>';
+    if(rowCount>0){gridH+='<div class="row-badge" style="background:'+th.main+'">'+rowCount+'</div>';}
+    gridH+='</td>';
+    for(var di3=0;di3<7;di3++){
+      var ck=!!pChecks[ti+'_'+di3];
+      var grad=ck?'linear-gradient(135deg,'+th.main+','+th.mid+')':'#f3f4f6';
+      var shadow=ck?'box-shadow:0 2px 8px '+th.main+'66;':'';
+      gridH+='<td class="td-check" style="background:'+bg+';border-bottom:1px solid '+th.light+';border-color:'+th.light+'">';
+      gridH+='<button class="check-btn tap'+(ck?' on':'')+'" data-action="toggleCheck" data-ti="'+ti+'" data-di="'+di3+'" style="background:'+grad+';'+shadow+'">'+(ck?'&#x2713;':'')+'</button>';
+      gridH+='</td>';
+    }
+    gridH+='</tr>';
+  }
+
+  // Sum row
+  gridH+='<tr style="background:'+th.light+'">';
+  gridH+='<td class="td-sum-label" style="color:'+th.main+';border-color:'+th.mid+'">合計</td>';
+  for(var di4=0;di4<7;di4++){
+    var dt=0;
+    for(var ti2=0;ti2<p.tasks.length;ti2++){if(pChecks[ti2+'_'+di4])dt+=10;}
+    gridH+='<td class="td-sum-val" style="border-color:'+th.mid+';color:'+(dt>0?th.main:'#d1d5db')+'">'+(dt>0?dt+'円':'―')+'</td>';
+  }
+  gridH+='</tr>';
+  document.getElementById('grid').innerHTML=gridH;
+
+  // Attach input events after innerHTML is set
+  attachInputEvents();
+
+  // Add button
+  var addBtn=document.getElementById('add-btn');
+  if(addBtn){addBtn.style.borderColor=th.mid;addBtn.style.color=th.main;}
+
+  // Footer
+  var fpH='<div class="footer-title">&#x1F4CA; 今週のみんなの合計</div><div class="footer-row">';
+  for(var fi=0;fi<people.length;fi++){
+    var fper=people[fi];var ft=THEMES[fi];var fwt=weekTotal(fper.id,wk);
+    fpH+='<div class="footer-person">';
+    fpH+='<div style="font-size:18px">'+ft.emoji+'</div>';
+    fpH+='<div style="font-size:11px;font-weight:bold;color:'+ft.main+'">'+esc(fper.name)+'</div>';
+    fpH+='<div style="font-size:20px;font-weight:bold;color:'+ft.main+'">'+fwt+'</div>';
+    fpH+='<div style="font-size:11px;color:#9ca3af">円</div></div>';
+  }
+  var allWt=0;
+  for(var ai=0;ai<people.length;ai++){allWt+=weekTotal(people[ai].id,wk);}
+  fpH+='<div class="footer-person" style="border-left:1px solid #f3f4f6;padding-left:14px;">';
+  fpH+='<div style="font-size:18px">&#x1F4B0;</div>';
+  fpH+='<div style="font-size:11px;font-weight:bold;color:#6b7280">合計</div>';
+  fpH+='<div style="font-size:20px;font-weight:bold;color:#374151">'+allWt+'</div>';
+  fpH+='<div style="font-size:11px;color:#9ca3af">円</div></div>';
+  fpH+='</div>';
+  document.getElementById('footer').innerHTML=fpH;
+}
+
+// Global click handler — no inline onclick anywhere
+document.addEventListener('click', function(e){
+  var el=e.target;
+  var limit=10;
+  while(el&&el!==document.body&&limit-->0){
+    if(el.getAttribute&&el.getAttribute('data-action'))break;
+    el=el.parentElement;
+  }
+  if(!el||!el.getAttribute||!el.getAttribute('data-action'))return;
+  var action=el.getAttribute('data-action');
+  if(action==='prevWeek'){weekOffset--;render();}
+  else if(action==='thisWeek'){weekOffset=0;render();}
+  else if(action==='nextWeek'){weekOffset++;render();}
+  else if(action==='selectPerson'){currentIdx=parseInt(el.getAttribute('data-idx'));render();}
+  else if(action==='toggleCheck'){toggleCheck(parseInt(el.getAttribute('data-ti')),parseInt(el.getAttribute('data-di')));}
+  else if(action==='editTask'){startEditTask(parseInt(el.getAttribute('data-ti')));}
+  else if(action==='deleteTask'){deleteTask(parseInt(el.getAttribute('data-ti')));}
+  else if(action==='editName'){startEditName();}
+  else if(action==='addTask'){addTask();}
+  else if(action==='resetChecks'){resetChecks();}
+  else if(action==='resetAll'){resetAll();}
+},false);
+
+document.getElementById('celebrate').addEventListener('click',function(){
+  this.classList.remove('show');
+});
+
+// Run
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',function(){
+    try{render();}catch(e){document.body.innerHTML='<div style="padding:20px;color:red;font-size:14px">Error: '+e.message+'</div>';}
+  });
+}else{
+  try{render();}catch(e){document.body.innerHTML='<div style="padding:20px;color:red;font-size:14px">Error: '+e.message+'</div>';}
+}
+</script>
+</body>
+</html>
